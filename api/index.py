@@ -174,6 +174,12 @@ async def health():
     return {"status": "healthy", "mode": "vercel-mvp"}
 
 
+@app.get("/api")
+@app.get("/api/health")
+async def api_health():
+    return {"status": "healthy", "mode": "vercel-mvp"}
+
+
 @app.post("/api/v1/auth/register", status_code=status.HTTP_201_CREATED)
 async def register(credentials: Credentials):
     email = credentials.email.strip().lower()
