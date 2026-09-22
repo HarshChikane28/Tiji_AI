@@ -124,6 +124,25 @@ viral-content-saas/
 
 ## 🚀 Quick Start
 
+## Vercel MVP Deployment
+
+This repository includes a single-project Vercel MVP. It runs the React app
+and a lightweight FastAPI serverless function together. The MVP uses in-memory
+data and simulated social posts so registration, jobs, posts, and Gemini
+content generation work without Supabase, Redis, Celery, or Playwright.
+
+In Vercel, import the repository with the repository root as the project root.
+The root `vercel.json` installs the frontend dependencies, builds `frontend`,
+and routes `/api/*` to the FastAPI function. Add these environment variables:
+
+```env
+GEMINI_API_KEY=your-google-ai-studio-api-key
+GEMINI_MODEL=gemini-2.5-flash-lite
+```
+
+Do not add `GEMINI_API_KEY` as a `VITE_*` variable. Vercel may recycle the
+serverless function, so MVP data is temporary and can reset between sessions.
+
 ### Prerequisites
 
 - Python 3.11+

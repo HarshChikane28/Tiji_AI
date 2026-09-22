@@ -2,6 +2,24 @@
 
 This guide covers deploying the Viral Content SaaS platform to various hosting providers.
 
+## Single-Project Vercel MVP
+
+For the current MVP, deploy the repository root as one Vercel project. This
+uses `api/index.py` for the FastAPI serverless function and `frontend` for the
+Vite app. It intentionally uses in-memory storage and simulated posts so the
+core workflow works without Supabase, Redis, Celery, or Playwright.
+
+1. Import the GitHub repository into Vercel.
+2. Keep the project Root Directory set to the repository root.
+3. Add `GEMINI_API_KEY` in Vercel Project Settings → Environment Variables.
+4. Add `GEMINI_MODEL=gemini-2.5-flash-lite`.
+5. Deploy. Vercel uses the root `vercel.json` automatically.
+
+The MVP supports registration, login, job creation, demo post generation,
+post selection, and Gemini content generation. Its in-memory data can reset
+when Vercel recycles a function instance, so this is suitable for demos and
+testing rather than production data.
+
 ## Prerequisites
 
 Before deploying, ensure you have:

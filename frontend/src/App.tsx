@@ -21,9 +21,19 @@ interface Post {
   comments: number;
   engagement_score: number;
   sentiment: string;
+  hashtags?: string[];
 }
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+interface GeneratedContent {
+  id: string;
+  generated_text: string;
+  tone: string;
+  length: string;
+  engagement_prediction: number;
+  created_at: string;
+}
+
+const API_URL = import.meta.env.VITE_API_URL || '';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -31,7 +41,11 @@ function App() {
   const [activeTab, setActiveTab] = useState<'jobs' | 'posts' | 'content'>('jobs');
   const [jobs, setJobs] = useState<Job[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
+  const [selectedPostIds, setSelectedPostIds] = useState<string[]>([]);
+  const [generatedContent, setGeneratedContent] = useState<GeneratedContent[]>([]);
   const [loading, setLoading] = useState(false);
+  const [tone, setTone] = useState('professional');
+  const [length, setLength] = useState('medium');
 
   // Login
   const [loginEmail, setLoginEmail] = useState('');
@@ -139,6 +153,50 @@ function App() {
       }
     } catch (error) {
       console.error('Error fetching posts:', error);
+    }
+  };
+
+  const fetchGeneratedContent = async () => {
+    if (!token) return;
+    try {
+      const response = await fetch(`${API_URL}/api/v1/content/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setGeneratedContent(data.content || []);
+      }
+    } catch (error) {
+      console.error('Error fetching generated content:', error);
+    }
+  };
+
+  const generateContent = async () => {
+    if (!token || selectedPostIds.length === 0) return;
+    setLoading(true);
+    try {
+      const response = await fetch(`${API_URL}/api/v1/content/generate`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          post_ids: selectedPostIds,
+          tone,
+          length,
+          include_hashtags: true,
+          include_emojis: true,
+        }),
+      });
+      if (!response.ok) throw new Error('Generation failed');
+      const generated = await response.json();
+      setGeneratedContent((current) => [generated, ...current]);
+      setActiveTab('content');
+    } catch (error) {
+      alert('Could not generate content. Check your API configuration.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -258,6 +316,7 @@ function App() {
               onClick={() => {
                 setActiveTab(tab as any);
                 if (tab === 'posts') fetchPosts();
+                if (tab === 'content') fetchGeneratedContent();
               }}
               className={`px-4 py-2 font-medium capitalize ${
                 activeTab === tab
@@ -397,7 +456,18 @@ function App() {
               {posts.map((post) => (
                 <div key={post.id} className="p-4 border rounded-lg">
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-medium text-sm">@{post.author}</span>
+                    <label className="flex items-center gap-2 font-medium text-sm">
+                      <input
+                        type="checkbox"
+                        checked={selectedPostIds.includes(post.id)}
+                        onChange={() => setSelectedPostIds((current) =>
+                          current.includes(post.id)
+                            ? current.filter((id) => id !== post.id)
+                            : [...current, post.id]
+                        )}
+                      />
+                      @{post.author}
+                    </label>
                     <SentimentBadge sentiment={post.sentiment} />
                   </div>
 
@@ -417,6 +487,28 @@ function App() {
                 </div>
               )}
             </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3 border-t pt-4">
+              <select value={tone} onChange={(e) => setTone(e.target.value)} className="px-3 py-2 border rounded-lg">
+                <option value="professional">Professional</option>
+                <option value="casual">Casual</option>
+                <option value="funny">Funny</option>
+                <option value="inspiring">Inspiring</option>
+              </select>
+              <select value={length} onChange={(e) => setLength(e.target.value)} className="px-3 py-2 border rounded-lg">
+                <option value="short">Short</option>
+                <option value="medium">Medium</option>
+                <option value="long">Long</option>
+              </select>
+              <button
+                type="button"
+                onClick={generateContent}
+                disabled={loading || selectedPostIds.length === 0}
+                className="bg-blue-600 text-white px-4 py-2 rounded-lg disabled:opacity-50"
+              >
+                {loading ? 'Generating...' : `Generate from ${selectedPostIds.length} post${selectedPostIds.length === 1 ? '' : 's'}`}
+              </button>
+            </div>
           </div>
         )}
 
@@ -424,9 +516,24 @@ function App() {
         {activeTab === 'content' && (
           <div className="bg-white rounded-lg shadow p-6">
             <h2 className="text-xl font-bold mb-4">AI Content Generation</h2>
-            <div className="text-center py-8 text-gray-500">
-              Select posts from the Posts tab to generate viral content
-            </div>
+            {generatedContent.length === 0 ? (
+              <div className="text-center py-8 text-gray-500">
+                Select posts from the Posts tab to generate viral content
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {generatedContent.map((content) => (
+                  <article key={content.id} className="border rounded-lg p-4">
+                    <p className="text-gray-800 whitespace-pre-wrap">{content.generated_text}</p>
+                    <div className="mt-3 text-xs text-gray-500 flex gap-4">
+                      <span>{content.tone}</span>
+                      <span>{content.length}</span>
+                      <span>Predicted engagement: {content.engagement_prediction}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
