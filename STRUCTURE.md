@@ -156,7 +156,7 @@ result = analyzer.analyze("This is amazing!")
 ```
 
 **AI Content Generation (`ai_content.py`)**
-Generates viral content using OpenAI or Anthropic:
+Generates viral content using Gemini:
 ```python
 generator = AIContentGenerator()
 result = await generator.generate_content(

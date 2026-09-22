@@ -1,10 +1,9 @@
 """
 AI content generation service
 """
-from typing import List, Dict, Optional
+from typing import List, Dict
 import logging
-from openai import OpenAI
-from anthropic import Anthropic
+import httpx
 
 from app.core.config import settings
 from app.services.sentiment import sentiment_analyzer
@@ -18,14 +17,11 @@ class AIContentGenerator:
     def __init__(self):
         self.provider = settings.AI_PROVIDER
         
-        if self.provider == "openai" and settings.OPENAI_API_KEY:
-            self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
-            self.model = settings.OPENAI_MODEL
-        elif self.provider == "anthropic" and settings.ANTHROPIC_API_KEY:
-            self.client = Anthropic(api_key=settings.ANTHROPIC_API_KEY)
-            self.model = settings.ANTHROPIC_MODEL
+        if self.provider == "gemini" and settings.GEMINI_API_KEY:
+            self.client = True
+            self.model = settings.GEMINI_MODEL
         else:
-            logger.warning("No AI provider configured, using rule-based generation")
+            logger.warning("No Gemini API key configured, using rule-based generation")
             self.client = None
     
     async def generate_content(
@@ -76,15 +72,13 @@ class AIContentGenerator:
             )
             
             # Generate content
-            if self.client and self.provider == "openai":
-                generated_text = await self._generate_with_openai(prompt)
-            elif self.client and self.provider == "anthropic":
-                generated_text = await self._generate_with_anthropic(prompt)
+            if self.client and self.provider == "gemini":
+                generated_text = await self._generate_with_gemini(prompt)
             else:
                 generated_text = self._generate_rule_based(posts, tone, length)
             
             # Calculate engagement prediction
-            avg_engagement = sum(post.get("engagement_score", 0) for post in posts) / len(posts)
+            avg_engagement = sum(post.get("engagement_score", 0) for post in posts) / max(len(posts), 1)
             
             return {
                 "generated_text": generated_text,
@@ -141,37 +135,38 @@ Generate engaging content that combines the best elements of these posts."""
 
         return prompt
     
-    async def _generate_with_openai(self, prompt: str) -> str:
-        """Generate content using OpenAI"""
+    async def _generate_with_gemini(self, prompt: str) -> str:
+        """Generate content using Google's Gemini generateContent API."""
         try:
-            response = self.client.chat.completions.create(
-                model=self.model,
-                messages=[
-                    {"role": "system", "content": "You are a social media content expert who creates viral posts."},
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.8,
-                max_tokens=500
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{self.model}:generateContent"
             )
-            return response.choices[0].message.content.strip()
+            payload = {
+                "systemInstruction": {
+                    "parts": [{"text": "You are a social media content expert who creates viral posts."}]
+                },
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.8, "maxOutputTokens": 500},
+            }
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                response = await client.post(
+                    url,
+                    params={"key": settings.GEMINI_API_KEY},
+                    json=payload,
+                )
+                response.raise_for_status()
+                data = response.json()
+            candidates = data.get("candidates", [])
+            if not candidates:
+                raise RuntimeError("Gemini returned no candidates")
+            parts = candidates[0].get("content", {}).get("parts", [])
+            text = "".join(part.get("text", "") for part in parts).strip()
+            if not text:
+                raise RuntimeError("Gemini returned an empty response")
+            return text
         except Exception as e:
-            logger.error(f"OpenAI generation error: {e}")
-            raise
-    
-    async def _generate_with_anthropic(self, prompt: str) -> str:
-        """Generate content using Anthropic"""
-        try:
-            response = self.client.messages.create(
-                model=self.model,
-                max_tokens=500,
-                messages=[
-                    {"role": "user", "content": prompt}
-                ],
-                temperature=0.8
-            )
-            return response.content[0].text.strip()
-        except Exception as e:
-            logger.error(f"Anthropic generation error: {e}")
+            logger.error(f"Gemini generation error: {e}")
             raise
     
     def _generate_rule_based(self, posts: List[Dict], tone: str, length: str) -> str:

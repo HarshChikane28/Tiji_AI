@@ -19,10 +19,7 @@ async def generate_content(
     """Generate viral content from posts"""
     try:
         # Fetch posts
-        posts = []
-        for post_id in request.post_ids:
-            # In real implementation, fetch from database
-            pass
+        posts = await db.get_posts_by_ids(request.post_ids, current_user["id"])
         
         if not posts:
             raise HTTPException(

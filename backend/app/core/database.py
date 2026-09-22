@@ -13,14 +13,26 @@ class Database:
     """Database handler for Supabase operations"""
     
     def __init__(self):
-        self.client: Client = create_client(
+        self.client: Optional[Client] = None
+        self.service_client: Optional[Client] = None
+
+        credentials_available = all((
             settings.SUPABASE_URL,
-            settings.SUPABASE_KEY
-        )
-        self.service_client: Client = create_client(
-            settings.SUPABASE_URL,
-            settings.SUPABASE_SERVICE_KEY
-        )
+            settings.SUPABASE_KEY,
+            settings.SUPABASE_SERVICE_KEY,
+        ))
+
+        if settings.SUPABASE_ENABLED and credentials_available:
+            self.client = create_client(settings.SUPABASE_URL, settings.SUPABASE_KEY)
+            self.service_client = create_client(
+                settings.SUPABASE_URL,
+                settings.SUPABASE_SERVICE_KEY
+            )
+        else:
+            logger.warning(
+                "Supabase is disabled. Set SUPABASE_ENABLED=true and provide "
+                "all Supabase credentials to enable database features."
+            )
     
     async def get_user_by_email(self, email: str) -> Optional[Dict]:
         """Get user by email"""
@@ -153,6 +165,21 @@ class Database:
             return response.data if response.data else []
         except Exception as e:
             logger.error(f"Error getting posts: {e}")
+            return []
+
+    async def get_posts_by_ids(self, post_ids: List[str], user_id: str) -> List[Dict]:
+        """Get selected posts belonging to the current user."""
+        if not post_ids:
+            return []
+        try:
+            response = self.service_client.table("posts") \
+                .select("*") \
+                .in_("id", post_ids) \
+                .eq("user_id", user_id) \
+                .execute()
+            return response.data if response.data else []
+        except Exception as e:
+            logger.error(f"Error getting posts by IDs: {e}")
             return []
     
     async def check_duplicate_post(self, url: str, user_id: str) -> bool:

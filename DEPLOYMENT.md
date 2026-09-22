@@ -11,8 +11,12 @@ Before deploying, ensure you have:
    - Create a new project
    - Note down your Project URL and API keys
 
+   Supabase is currently disabled by default. Keep `SUPABASE_ENABLED=false`
+   while the integration is paused; set it to `true` only after adding all
+   three Supabase credentials.
+
 2. **Required API Keys**
-   - OpenAI API key OR Anthropic API key (for content generation)
+   - Gemini API key (for content generation)
    - Google Cloud Console credentials (optional, for Sheets export)
 
 3. **Git Repository**
@@ -47,7 +51,8 @@ railway variables set SUPABASE_URL=https://your-project.supabase.co
 railway variables set SUPABASE_KEY=your-anon-key
 railway variables set SUPABASE_SERVICE_KEY=your-service-key
 railway variables set SECRET_KEY=your-secret-key-32-chars
-railway variables set OPENAI_API_KEY=sk-your-key
+railway variables set GEMINI_API_KEY=your-google-ai-studio-key
+railway variables set AI_PROVIDER=gemini
 railway variables set REDIS_URL=${{Redis.REDIS_URL}}
 railway variables set CELERY_BROKER_URL=${{Redis.REDIS_URL}}/0
 railway variables set CELERY_RESULT_BACKEND=${{Redis.REDIS_URL}}/0
@@ -81,6 +86,22 @@ vercel --prod
 - VITE_SUPABASE_URL
 - VITE_SUPABASE_ANON_KEY
 - VITE_API_URL (Your Railway backend URL)
+
+The repository's `frontend/vercel.json` is already configured for Vite's
+client-side routes. In Vercel, set the project Root Directory to `frontend`,
+Framework Preset to `Vite`, and Build Output Directory to `dist`.
+
+### Required Vercel environment variables
+
+```env
+VITE_API_URL=https://your-backend.up.railway.app
+VITE_SUPABASE_URL=https://your-project.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
+```
+
+Keep `GEMINI_API_KEY` and `SUPABASE_SERVICE_KEY` on the backend only. Never
+expose them as `VITE_*` variables because Vite embeds those values in browser
+code.
 
 ## Option 2: Render
 

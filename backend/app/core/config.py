@@ -21,9 +21,10 @@ class Settings(BaseSettings):
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=30, env="ACCESS_TOKEN_EXPIRE_MINUTES")
     
     # Supabase
-    SUPABASE_URL: str = Field(..., env="SUPABASE_URL")
-    SUPABASE_KEY: str = Field(..., env="SUPABASE_KEY")
-    SUPABASE_SERVICE_KEY: str = Field(..., env="SUPABASE_SERVICE_KEY")
+    SUPABASE_ENABLED: bool = Field(default=False, env="SUPABASE_ENABLED")
+    SUPABASE_URL: Optional[str] = Field(default=None, env="SUPABASE_URL")
+    SUPABASE_KEY: Optional[str] = Field(default=None, env="SUPABASE_KEY")
+    SUPABASE_SERVICE_KEY: Optional[str] = Field(default=None, env="SUPABASE_SERVICE_KEY")
     
     # Redis
     REDIS_URL: str = Field(default="redis://localhost:6379", env="REDIS_URL")
@@ -33,11 +34,9 @@ class Settings(BaseSettings):
     CELERY_RESULT_BACKEND: str = Field(default="redis://localhost:6379/0", env="CELERY_RESULT_BACKEND")
     
     # AI Services
-    AI_PROVIDER: str = Field(default="openai", env="AI_PROVIDER")  # openai, anthropic, local
-    OPENAI_API_KEY: Optional[str] = Field(default=None, env="OPENAI_API_KEY")
-    OPENAI_MODEL: str = Field(default="gpt-4o-mini", env="OPENAI_MODEL")
-    ANTHROPIC_API_KEY: Optional[str] = Field(default=None, env="ANTHROPIC_API_KEY")
-    ANTHROPIC_MODEL: str = Field(default="claude-sonnet-4-20250514", env="ANTHROPIC_MODEL")
+    AI_PROVIDER: str = Field(default="gemini", env="AI_PROVIDER")
+    GEMINI_API_KEY: Optional[str] = Field(default=None, env="GEMINI_API_KEY")
+    GEMINI_MODEL: str = Field(default="gemini-2.5-flash-lite", env="GEMINI_MODEL")
     
     # Google Sheets
     GOOGLE_SHEETS_CREDENTIALS_PATH: Optional[str] = Field(default=None, env="GOOGLE_SHEETS_CREDENTIALS_PATH")
@@ -71,7 +70,7 @@ class Settings(BaseSettings):
     @validator("AI_PROVIDER")
     def validate_ai_provider(cls, v):
         """Validate AI provider choice"""
-        valid_providers = ["openai", "anthropic", "local"]
+        valid_providers = ["gemini"]
         if v not in valid_providers:
             raise ValueError(f"AI_PROVIDER must be one of {valid_providers}")
         return v

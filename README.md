@@ -26,7 +26,7 @@ Backend (FastAPI + Python)
     ↓
 Celery Workers → Redis Queue → Scrapers (Playwright)
     ↓
-AI Processing (OpenAI/Anthropic/Local)
+AI Processing (Gemini)
     ↓
 Google Sheets API (Export)
 ```
@@ -149,6 +149,7 @@ cp frontend/.env.example frontend/.env
 #### Backend (.env)
 ```env
 # Supabase
+SUPABASE_ENABLED=false
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-anon-key
 SUPABASE_SERVICE_KEY=your-service-key
@@ -161,9 +162,8 @@ ACCESS_TOKEN_EXPIRE_MINUTES=30
 # Redis
 REDIS_URL=redis://localhost:6379
 
-# AI Services (Choose one)
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-ant-...
+# AI Services
+GEMINI_API_KEY=your-google-ai-studio-key
 
 # Google Sheets (Optional)
 GOOGLE_SHEETS_CREDENTIALS_PATH=./credentials.json
@@ -402,12 +402,12 @@ RATE_LIMIT_PERIOD = 3600  # 1 hour
 
 ### AI Model Configuration
 
-Choose between OpenAI, Anthropic, or local models:
+Gemini is the only configured AI provider:
 ```python
 # In .env
-AI_PROVIDER=openai  # or 'anthropic', 'local'
-OPENAI_MODEL=gpt-4o-mini
-ANTHROPIC_MODEL=claude-sonnet-4-20250514
+AI_PROVIDER=gemini
+GEMINI_API_KEY=your-google-ai-studio-key
+GEMINI_MODEL=gemini-2.5-flash-lite
 ```
 
 ## 🧪 Testing
